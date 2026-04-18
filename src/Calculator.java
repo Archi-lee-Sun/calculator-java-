@@ -1,7 +1,7 @@
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.*;
-
+import java.util.Stack;
 
 
 public class Calculator extends JFrame implements ActionListener {
@@ -77,8 +77,62 @@ public class Calculator extends JFrame implements ActionListener {
         }
     }
 
-    private void eval(String str){
 
+
+    private int eval(String str) {
+        char[] tokens = str.toCharArray();
+
+        Stack<Integer> values = new Stack<>();
+        Stack<Character> ops = new Stack<>();
+
+        for (int i = 0; i < tokens.length; i++) {
+            // Skip whitespace if any
+            if (tokens[i] == ' ') continue;
+
+            // If current token is a number, parse it (handles multi-digit numbers)
+            if (tokens[i] >= '0' && tokens[i] <= '9') {
+                StringBuilder sb = new StringBuilder();
+                while (i < tokens.length && tokens[i] >= '0' && tokens[i] <= '9') {
+                    sb.append(tokens[i++]);
+                }
+                values.push(Integer.parseInt(sb.toString()));
+                i--; // adjust index
+            }
+            // If current token is an operator
+            else if (tokens[i] == '+' || tokens[i] == '-' || tokens[i] == '*' || tokens[i] == '/') {
+                // While top of 'ops' has same or higher precedence, apply it to values
+                while (!ops.empty() && hasPrecedence(tokens[i], ops.peek())) {
+                    values.push(applyOp(ops.pop(), values.pop(), values.pop()));
+                }
+                ops.push(tokens[i]);
+            }
+        }
+
+        // Apply remaining ops to remaining values
+        while (!ops.empty()) {
+            values.push(applyOp(ops.pop(), values.pop(), values.pop()));
+        }
+
+        return values.pop();
+    }
+
+    // Helper: Returns true if 'op2' has higher or same precedence than 'op1'
+    private boolean hasPrecedence(char op1, char op2) {
+        if ((op1 == '*' || op1 == '/') && (op2 == '+' || op2 == '-')) return false;
+        return true;
+    }
+
+    // Helper: Performs the math
+    private int applyOp(char op, int b, int a) {
+        switch (op) {
+            case '+': return a + b;
+            case '-': return a - b;
+            case '*': return a * b;
+            case '/':
+                if (b == 0) throw new UnsupportedOperationException("Cannot divide by zero");
+                return a / b;
+        }
+        return 0;
     }
 
 
